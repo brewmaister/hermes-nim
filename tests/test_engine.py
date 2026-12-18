@@ -521,6 +521,33 @@ class FakeCtx:
         return self.handle
 
 
+class SnapshotRetentionTests(unittest.TestCase):
+    """One file per scan is history; 16,019 files and 1.2 GB is a leak with a timestamp on it."""
+
+    def _dir(self):
+        dirname = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, dirname, True)
+        return Path(dirname)
+
+    def test_prune_keeps_the_newest_and_deletes_the_rest(self):
+        directory = self._dir()
+        for minute in range(12):
+            (directory / f"2026-12-18_{minute:04d}.json").write_text("{}")
+        (directory / "state.json").write_text("{}")
+        removed = engine.prune_snapshots(directory, 5)
+        self.assertEqual(removed, 7)
+        left = sorted(p.name for p in directory.glob("????-??-??_????.json"))
+        self.assertEqual(left, [f"2026-12-18_{i:04d}.json" for i in range(7, 12)])
+        self.assertTrue((directory / "state.json").exists())   # the live state is never a candidate
+
+    def test_zero_means_keep_everything(self):
+        directory = self._dir()
+        for minute in range(4):
+            (directory / f"2026-12-18_{minute:04d}.json").write_text("{}")
+        self.assertEqual(engine.prune_snapshots(directory, 0), 0)
+        self.assertEqual(len(list(directory.glob("*.json"))), 4)
+
+
 class LiveDefaultTests(unittest.TestCase):
     """/nim measures by default; the cache is one word away and never slower than it was."""
 

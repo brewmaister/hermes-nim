@@ -72,6 +72,9 @@ class Settings:
     # Background scanner (no cron needed). 0 disables that loop.
     background_config_scan_min: float = 10.0
     background_survey_min: float = 60.0
+    # Timestamped snapshots kept beside state.json. One file per scan; five weeks of 10-minute
+    # scans was 16,019 files / 1.2 GB. 0 keeps every snapshot.
+    snapshot_keep: int = 500
 
     def with_env(self) -> "Settings":
         """Env wins over config: cron scripts have no ctx, and ad-hoc runs need to override."""
@@ -137,6 +140,16 @@ def _as_bool(value, fallback: bool) -> bool:
 def _as_int(value, fallback: int) -> int:
     try:
         return max(1, int(value))
+    except (TypeError, ValueError):
+        return fallback
+
+
+def _as_keep(value, fallback: int) -> int:
+    """Like _as_int, but 0 is a value (`0` = keep every snapshot), not a mistake to clamp to 1."""
+    if value is None or value == "":
+        return fallback
+    try:
+        return max(0, int(value))
     except (TypeError, ValueError):
         return fallback
 
@@ -210,6 +223,7 @@ def settings() -> Settings:
         language=str(configured.get("language") or values.language),
         background_config_scan_min=_as_float(configured.get("background_config_scan_min"), values.background_config_scan_min),
         background_survey_min=_as_float(configured.get("background_survey_min"), values.background_survey_min),
+        snapshot_keep=_as_keep(configured.get("snapshot_keep"), values.snapshot_keep),
     )
     return values.with_env()
 
@@ -263,6 +277,7 @@ def describe() -> str:
         "",
         t("settings.g_files"),
         row("state_dir", current.state_dir or "~/hermes-outputs/nim-probe"),
+        row("snapshot_keep", current.snapshot_keep, "snapshots"),
         # One id per line: a comma run of seven 30-character ids is a paragraph, not a list.
         t("settings.shortlist", count=len(current.shortlist_models())),
         *[t("settings.shortlist_item", model=model) for model in current.shortlist_models()],

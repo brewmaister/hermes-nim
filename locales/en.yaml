@@ -245,6 +245,7 @@ settings:
   why_language: "auto follows display.language; en/es shipped"
   why_bg_config: "how often to re-probe your config models (0 = off)"
   why_bg_survey: "how often to survey the full NVIDIA catalog (0 = off)"
+  why_snapshots: "how many timestamped snapshots the state dir keeps; older ones are deleted (0 = keep all)"
   state_dir: "- `state_dir` {value}"
   shortlist: "- `shortlist` — {count} ids"
   shortlist_item: "    - `{model}`"

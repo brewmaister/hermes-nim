@@ -668,6 +668,32 @@ def load_state(configured_dir: str = "") -> dict:
         return {}
 
 
+SNAPSHOT_KEEP = 500
+
+
+def prune_snapshots(directory: Path, keep: int) -> int:
+    """Keep the newest `keep` timestamped snapshots, delete the rest. 0 keeps everything.
+
+    One file per scan is history, not a leak — until it is 16,000 files and 1.2 GB, which is what
+    five weeks of 10-minute scans and a file-per-run survey added up to. The newest N are all a
+    reader or a diff needs; the rest is the same board written again with one more minute on it.
+    """
+    if keep <= 0:
+        return 0
+    snaps = sorted(directory.glob("????-??-??_????.json"))
+    extra = len(snaps) - keep
+    if extra <= 0:
+        return 0
+    deleted = 0
+    for stale in snaps[:extra]:
+        try:
+            stale.unlink()
+            deleted += 1
+        except OSError:
+            pass
+    return deleted
+
+
 def save_state(report: dict, configured_dir: str = "") -> Path:
     directory = state_dir(configured_dir)
     directory.mkdir(parents=True, exist_ok=True)
@@ -675,6 +701,13 @@ def save_state(report: dict, configured_dir: str = "") -> Path:
     path.write_text(json.dumps(report, indent=1))
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d_%H%M")
     (directory / f"{stamp}.json").write_text(json.dumps(report, indent=1))
+    try:
+        from .settings import settings as _settings
+
+        keep = _settings().snapshot_keep
+    except Exception:  # noqa: BLE001 - retention must never cost a state write
+        keep = SNAPSHOT_KEEP
+    prune_snapshots(directory, keep)
     return path
 
 

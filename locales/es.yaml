@@ -244,6 +244,7 @@ settings:
   why_language: "auto sigue display.language; en/es incluidos"
   why_bg_config: "cada cuánto volver a sondear tus modelos de config (0 = desactivado)"
   why_bg_survey: "cada cuánto barrer el catálogo completo de NVIDIA (0 = desactivado)"
+  why_snapshots: "cuántas instantáneas con fecha guarda el directorio de estado; las más viejas se borran (0 = conservar todas)"
   state_dir: "- `state_dir` {value}"
   shortlist: "- `shortlist` — {count} ids"
   shortlist_item: "    - `{model}`"

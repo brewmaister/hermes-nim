@@ -262,6 +262,7 @@ before any `content`, so a healthy one looks broken at `max_tokens: 8`. Liveness
 | `recheck_ttft_seconds` | `8` | a model already marked dead only has to emit a byte (`0` = use `ttft_seconds`) |
 | `stagger_seconds` | `1.5` | pause between attempts |
 | `state_dir` | `~/hermes-outputs/nim-probe` | shared history; set the same path across profiles |
+| `snapshot_keep` | `500` | timestamped snapshots kept beside `state.json`; older ones are deleted (`0` = keep all) |
 | `shortlist` | empty | extra models to watch that are *not* in your config |
 | `live_default` | `true` | `/nim` measures; `cached` is a separate verb |
 | `live_attempts` | `1` | interactive `/nim`; `/nim probe` uses `attempts` |
